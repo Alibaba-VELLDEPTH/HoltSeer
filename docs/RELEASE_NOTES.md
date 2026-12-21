@@ -1,5 +1,11 @@
 # Release preparation
 
+## Simplified core layout
+
+Model cache, forward, and pipeline/generation code now live together in `holtseer/flux.py`, `holtseer/qwen_image.py`, and `holtseer/wan21.py`. The nested `adapters/` package was removed, and entry-point imports and tests were updated. Command-line arguments and numerical methods are unchanged. Configuration, experiment archives, and upstream dependencies retain their separate directories.
+
+## Initial preparation
+
 Original source files were left unchanged. This independent release tree:
 
 - provides concise image/video entry points, portable YAML configuration and environments;

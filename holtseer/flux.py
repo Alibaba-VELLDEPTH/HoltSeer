@@ -1,13 +1,199 @@
 # Copyright 2025 Black Forest Labs and The HuggingFace Team. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 # Modified by the HoltSeer contributors: residual caching and rolling forecasting.
+# Upstream notices: see THIRD_PARTY_NOTICES.md and NOTICE.
+"""flux: cache, transformer forward, and pipeline."""
+
+import inspect
+import math
+from typing import Any, Callable, Dict, List, Optional, Union
+
+import numpy as np
 import torch
 from diffusers import FluxPipeline
-from typing import Any, Callable, Dict, List, Optional, Union
-from diffusers.pipelines.flux.pipeline_output import FluxPipelineOutput
 from diffusers.image_processor import PipelineImageInput
-import inspect
-import numpy as np
+from diffusers.models.modeling_outputs import Transformer2DModelOutput
+from diffusers.pipelines.flux.pipeline_output import FluxPipelineOutput
+from diffusers.utils import USE_PEFT_BACKEND, logging, scale_lora_layers, unscale_lora_layers
+
+from holtseer.cache import CacheState
+
+
+class CacheManager(CacheState):
+    def __init__(self, **kwargs):
+        super().__init__(modes=("txt", "img"), separate_cfg=False, **kwargs)
+
+    def update_cache(self, mode, input, output):
+        difference_distance = self.current_step - self.last_compute_step
+        updated_taylor_factors = {}
+        updated_taylor_factors[0] = output - input
+        if self.approximate_method == "taylor":
+            for i in range(self.order):
+                if self.cache_dic["taylor_factors"][mode].get(i, None) is not None:
+                    updated_taylor_factors[i + 1] = (
+                        updated_taylor_factors[i] - self.cache_dic["taylor_factors"][mode][i]
+                    ) / difference_distance
+                else:
+                    break
+            self.cache_dic["taylor_factors"][mode] = updated_taylor_factors
+        self.cache_dic["hidden_states_residual"][mode].append(updated_taylor_factors[0])
+
+    def approximate(self, mode):
+        if self.approximate_method == "reuse":
+            return self.reuse(mode)
+        elif self.approximate_method == "taylor":
+            return self.taylor_approximate(mode)
+        elif self.approximate_method == "holt":
+            return self.holt_approximate(mode)
+        else:
+            raise ValueError("current supported methods : reuse, taylor, exponential, holt")
+
+    def reuse(self, mode):
+        return self.cache_dic["hidden_states_residual"][mode][-1]
+
+    def taylor_approximate(self, mode):
+        x = self.current_step - self.last_compute_step
+        output = 0
+        for i in range(len(self.cache_dic["taylor_factors"][mode])):
+            output += 1 / math.factorial(i) * self.cache_dic["taylor_factors"][mode][i] * x**i
+        return output
+
+    def holt_approximate(self, mode):
+        history = self.cache_dic["hidden_states_residual"][mode]
+        if min(len(history), self.cache_window) == 1:
+            level = [history[-1]]
+            trend = [0]
+        else:
+            level = [history[0]]
+            trend = [(history[-1] - history[0]) / (self.cache_window - 1)]
+            for t in range(1, min(len(history), self.cache_window)):
+                new_level = self.alpha * history[t] + (1 - self.alpha) * (
+                    level[t - 1] + trend[t - 1]
+                )
+                level.append(new_level)
+                new_trend = self.beta * (level[t] - level[t - 1]) + (1 - self.beta) * trend[t - 1]
+                trend.append(new_trend)
+        output = level[-1] + self.gamma * trend[-1]
+        self.cache_dic["hidden_states_residual"][mode].append(output)
+        return output
+
+
+logger = logging.get_logger(__name__)
+
+
+def MyCacheForward(
+    self,
+    hidden_states: torch.Tensor,
+    encoder_hidden_states: torch.Tensor = None,
+    pooled_projections: torch.Tensor = None,
+    timestep: torch.LongTensor = None,
+    img_ids: torch.Tensor = None,
+    txt_ids: torch.Tensor = None,
+    guidance: torch.Tensor = None,
+    joint_attention_kwargs: Optional[Dict[str, Any]] = None,
+    controlnet_block_samples=None,
+    controlnet_single_block_samples=None,
+    return_dict: bool = True,
+    controlnet_blocks_repeat: bool = False,
+) -> Union[torch.Tensor, Transformer2DModelOutput]:
+    self.cache_manager.validate_blocks(
+        len(self.transformer_blocks), len(self.single_transformer_blocks)
+    )
+    if controlnet_block_samples is not None or controlnet_single_block_samples is not None:
+        raise NotImplementedError("ControlNet is not supported by this HoltSeer adapter.")
+    if joint_attention_kwargs is not None:
+        joint_attention_kwargs = joint_attention_kwargs.copy()
+        lora_scale = joint_attention_kwargs.pop("scale", 1.0)
+    else:
+        lora_scale = 1.0
+    if USE_PEFT_BACKEND:
+        scale_lora_layers(self, lora_scale)
+    elif (
+        joint_attention_kwargs is not None and joint_attention_kwargs.get("scale", None) is not None
+    ):
+        logger.warning(
+            "Passing `scale` via `joint_attention_kwargs` when not using the PEFT backend is ineffective."
+        )
+    hidden_states = self.x_embedder(hidden_states)
+    timestep = timestep.to(hidden_states.dtype) * 1000
+    if guidance is not None:
+        guidance = guidance.to(hidden_states.dtype) * 1000
+    temb = (
+        self.time_text_embed(timestep, pooled_projections)
+        if guidance is None
+        else self.time_text_embed(timestep, guidance, pooled_projections)
+    )
+    encoder_hidden_states = self.context_embedder(encoder_hidden_states)
+    if txt_ids.ndim == 3:
+        logger.warning(
+            "Passing `txt_ids` 3d torch.Tensor is deprecated.Please remove the batch dimension and pass it as a 2d torch Tensor"
+        )
+        txt_ids = txt_ids[0]
+    if img_ids.ndim == 3:
+        logger.warning(
+            "Passing `img_ids` 3d torch.Tensor is deprecated.Please remove the batch dimension and pass it as a 2d torch Tensor"
+        )
+        img_ids = img_ids[0]
+    ids = torch.cat((txt_ids, img_ids), dim=0)
+    image_rotary_emb = self.pos_embed(ids)
+    if joint_attention_kwargs is not None and "ip_adapter_image_embeds" in joint_attention_kwargs:
+        ip_adapter_image_embeds = joint_attention_kwargs.pop("ip_adapter_image_embeds")
+        ip_hidden_states = self.encoder_hid_proj(ip_adapter_image_embeds)
+        joint_attention_kwargs.update({"ip_hidden_states": ip_hidden_states})
+    accelerate = self.cache_manager.begin_step()
+    for index_block, block in enumerate(self.transformer_blocks):
+        if index_block == self.cache_manager.Fn:
+            encoder_hidden_states_input = encoder_hidden_states
+            hidden_states_input = hidden_states
+            self.cache_manager.last_output = hidden_states
+        if accelerate == True and index_block >= self.cache_manager.Fn:
+            continue
+        encoder_hidden_states, hidden_states = block(
+            hidden_states=hidden_states,
+            encoder_hidden_states=encoder_hidden_states,
+            temb=temb,
+            image_rotary_emb=image_rotary_emb,
+            joint_attention_kwargs=joint_attention_kwargs,
+        )
+    if accelerate == True:
+        encoder_hidden_states = encoder_hidden_states + self.cache_manager.approximate(mode="txt")
+        hidden_states = hidden_states + self.cache_manager.approximate(mode="img")
+    for index_block, block in enumerate(self.single_transformer_blocks):
+        if (
+            accelerate == False
+            and index_block == len(self.single_transformer_blocks) - self.cache_manager.Bn
+        ):
+            self.cache_manager.update_cache(
+                mode="txt", input=encoder_hidden_states_input, output=encoder_hidden_states
+            )
+            self.cache_manager.update_cache(
+                mode="img", input=hidden_states_input, output=hidden_states
+            )
+        if (
+            accelerate == True
+            and index_block < len(self.single_transformer_blocks) - self.cache_manager.Bn
+        ):
+            continue
+        encoder_hidden_states, hidden_states = block(
+            hidden_states=hidden_states,
+            encoder_hidden_states=encoder_hidden_states,
+            temb=temb,
+            image_rotary_emb=image_rotary_emb,
+            joint_attention_kwargs=joint_attention_kwargs,
+        )
+    if accelerate == False and self.cache_manager.Bn == 0:
+        self.cache_manager.update_cache(
+            mode="txt", input=encoder_hidden_states_input, output=encoder_hidden_states
+        )
+        self.cache_manager.update_cache(mode="img", input=hidden_states_input, output=hidden_states)
+    hidden_states = self.norm_out(hidden_states, temb)
+    output = self.proj_out(hidden_states)
+    self.cache_manager.end_step()
+    if USE_PEFT_BACKEND:
+        unscale_lora_layers(self, lora_scale)
+    if not return_dict:
+        return (output,)
+    return Transformer2DModelOutput(sample=output)
 
 
 def calculate_shift(

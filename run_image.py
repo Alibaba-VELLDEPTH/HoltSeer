@@ -71,7 +71,7 @@ def main():
     import torch
 
     if diffusers.__version__ != "0.35.2":
-        raise RuntimeError("These adapters target diffusers==0.35.2; install environment.yaml")
+        raise RuntimeError("These model modules target diffusers==0.35.2; install environment.yaml")
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA GPU required for these BF16 model configurations")
     out = prepare_output(args.output_dir)
@@ -81,12 +81,12 @@ def main():
     if args.method == "original":
         pipe_cls = diffusers.FluxPipeline if cfg["model"] == "flux" else diffusers.QwenImagePipeline
     else:
-        mod = importlib.import_module(f"adapters.{cfg['model']}.pipeline")
+        mod = importlib.import_module(f"holtseer.{cfg['model']}")
         pipe_cls = mod.MyFluxPipeline if cfg["model"] == "flux" else mod.MyQwenimagePipeline
     pipe = pipe_cls.from_pretrained(cfg["model_path"], torch_dtype=torch.bfloat16)
     manager = None
     if args.method != "original":
-        cache_cls = importlib.import_module(f"adapters.{cfg['model']}.cache").CacheManager
+        cache_cls = mod.CacheManager
         manager = cache_cls(
             approximate_method=args.method,
             N=cfg["N"],
@@ -101,7 +101,7 @@ def main():
             warmup_interval=cfg["warmup_interval"],
         )
         pipe.transformer.cache_manager = manager
-        forward = importlib.import_module(f"adapters.{cfg['model']}.forward").MyCacheForward
+        forward = mod.MyCacheForward
         pipe.transformer.forward = types.MethodType(forward, pipe.transformer)
     if args.cpu_offload:
         pipe.enable_model_cpu_offload()

@@ -39,5 +39,7 @@
       "lpips": 0.00024362733529414982
     },
     "mismatched_seed_rejected": true
-  }
+  },
+  "initial_release_validation": true,
+  "note": "Original preparation checks; see VALIDATION.md for simplified-layout checks."
 }

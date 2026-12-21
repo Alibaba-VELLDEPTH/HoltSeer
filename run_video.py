@@ -52,8 +52,7 @@ def main():
     generator = WanT2V(WAN_CONFIGS["t2v-1.3B"], cfg["model_path"], t5_cpu=args.t5_cpu)
     manager = None
     if args.method != "original":
-        from adapters.wan21.cache import CacheManager
-        from adapters.wan21.forward import fast_forward, fast_generate
+        from holtseer.wan21 import CacheManager, fast_forward, fast_generate
 
         manager = CacheManager(
             N=cfg["N"],

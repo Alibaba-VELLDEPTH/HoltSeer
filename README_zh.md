@@ -1,5 +1,17 @@
 # HoltSeer 使用说明
 
+## 代码位置
+
+核心代码集中在 `holtseer/`，每个模型的缓存、前向和生成逻辑放在同一个文件：
+
+- `cache.py`：公共缓存状态与刷新调度。
+- `flux.py`：FLUX 的缓存、前向与 pipeline。
+- `qwen_image.py`：Qwen 的缓存、前向与 pipeline。
+- `wan21.py`：Wan 的缓存、前向与视频生成。
+- `io.py`：提示词读取与实验记录。
+
+根目录的 `run_image.py`、`run_video.py` 和 `evaluate.py` 是运行入口。
+
 ## 安装和运行
 
 ```bash

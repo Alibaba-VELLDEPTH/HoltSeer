@@ -1,15 +1,19 @@
 # Copyright 2024-2025 The Alibaba Wan Team Authors. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-# Modified by the HoltSeer contributors.
+# Modified by the HoltSeer contributors: residual caching and rolling forecasting.
+# Upstream notices: see THIRD_PARTY_NOTICES.md and NOTICE.
+"""wan21: cache, transformer forward."""
+
 import gc
 import math
 import random
 import sys
+from contextlib import contextmanager
+
 import torch
 import torch.cuda.amp as amp
 import torch.distributed as dist
 from tqdm import tqdm
-from contextlib import contextmanager
 from wan.modules.model import sinusoidal_embedding_1d
 from wan.utils.fm_solvers import (
     FlowDPMSolverMultistepScheduler,
@@ -17,6 +21,67 @@ from wan.utils.fm_solvers import (
     retrieve_timesteps,
 )
 from wan.utils.fm_solvers_unipc import FlowUniPCMultistepScheduler
+
+from holtseer.cache import CacheState
+
+
+class CacheManager(CacheState):
+    def __init__(self, **kwargs):
+        super().__init__(modes=("cond", "uncond"), separate_cfg=False, **kwargs)
+
+    def update_cache(self, mode, input, output):
+        difference_distance = self.current_step - self.last_compute_step
+        updated_taylor_factors = {}
+        updated_taylor_factors[0] = output - input
+        if self.approximate_method == "taylor":
+            for i in range(self.order):
+                if self.cache_dic["taylor_factors"][mode].get(i, None) is not None:
+                    updated_taylor_factors[i + 1] = (
+                        updated_taylor_factors[i] - self.cache_dic["taylor_factors"][mode][i]
+                    ) / difference_distance
+                else:
+                    break
+            self.cache_dic["taylor_factors"][mode] = updated_taylor_factors
+        self.cache_dic["hidden_states_residual"][mode].append(updated_taylor_factors[0])
+
+    def approximate(self, mode):
+        if self.approximate_method == "reuse":
+            return self.reuse(mode)
+        elif self.approximate_method == "taylor":
+            return self.taylor_approximate(mode)
+        elif self.approximate_method == "holt":
+            return self.holt_approximate(mode)
+        else:
+            raise ValueError("current supported methods : reuse, taylor, exponential, holt")
+
+    def reuse(self, mode):
+        return self.cache_dic["hidden_states_residual"][mode][-1]
+
+    def taylor_approximate(self, mode):
+        x = self.current_step - self.last_compute_step
+        output = 0
+        for i in range(len(self.cache_dic["taylor_factors"][mode])):
+            output += 1 / math.factorial(i) * self.cache_dic["taylor_factors"][mode][i] * x**i
+        return output
+
+    def holt_approximate(self, mode):
+        history = self.cache_dic["hidden_states_residual"][mode]
+        if min(len(history), self.cache_window) == 1:
+            level = [history[-1]]
+            trend = [0]
+        else:
+            level = [history[0]]
+            trend = [(history[-1] - history[0]) / (self.cache_window - 1)]
+            for t in range(1, min(len(history), self.cache_window)):
+                new_level = self.alpha * history[t] + (1 - self.alpha) * (
+                    level[t - 1] + trend[t - 1]
+                )
+                level.append(new_level)
+                new_trend = self.beta * (level[t] - level[t - 1]) + (1 - self.beta) * trend[t - 1]
+                trend.append(new_trend)
+        output = level[-1] + self.gamma * trend[-1]
+        self.cache_dic["hidden_states_residual"][mode].append(output)
+        return output
 
 
 def fast_generate(

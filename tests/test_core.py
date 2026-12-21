@@ -9,8 +9,8 @@ import unittest
 
 import torch
 
-from adapters.flux.cache import CacheManager
-from adapters.qwen_image.cache import CacheManager as QwenCache
+from holtseer.flux import CacheManager
+from holtseer.qwen_image import CacheManager as QwenCache
 from holtseer.cache import CacheState
 
 
@@ -95,7 +95,7 @@ class CacheTests(unittest.TestCase):
 class AdapterTests(unittest.TestCase):
     def test_flux_full_compute_matches_stock_and_cache_is_finite(self):
         from diffusers import FluxTransformer2DModel
-        from adapters.flux.forward import MyCacheForward
+        from holtseer.flux import MyCacheForward
 
         torch.manual_seed(42)
         model = FluxTransformer2DModel(
@@ -136,7 +136,7 @@ class AdapterTests(unittest.TestCase):
 
     def test_qwen_full_compute_matches_stock_and_cache_is_finite(self):
         from diffusers import QwenImageTransformer2DModel
-        from adapters.qwen_image.forward import MyCacheForward
+        from holtseer.qwen_image import MyCacheForward
 
         torch.manual_seed(42)
         model = QwenImageTransformer2DModel(

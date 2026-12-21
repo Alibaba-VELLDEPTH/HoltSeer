@@ -4,6 +4,21 @@
 
 HoltSeer forecasts cached transformer residuals with rolling Holt smoothing. This release supports single-GPU **FLUX.1-dev**, **Qwen-Image**, and **Wan2.1 T2V-1.3B** inference.
 
+## Code layout
+
+All core code lives directly in `holtseer/`:
+
+```text
+holtseer/
+  cache.py       # Shared cache state and refresh schedule
+  flux.py        # FLUX cache, forward pass, and pipeline
+  qwen_image.py  # Qwen cache, forward pass, and pipeline
+  wan21.py       # Wan cache, forward pass, and generation
+  io.py          # Prompts and experiment metadata
+```
+
+The root scripts `run_image.py`, `run_video.py`, and `evaluate.py` provide the commands below. Settings, recorded results, and upstream Wan source remain in `configs/`, `results/`, and `third_party/`.
+
 ## Installation
 
 Linux, Python 3.11, an NVIDIA GPU with BF16 support, and a driver supporting CUDA 12.8 are required for the supplied configurations.
@@ -15,7 +30,7 @@ hf auth login  # if needed for gated model access
 hf download black-forest-labs/FLUX.1-dev --local-dir weights/FLUX.1-dev
 ```
 
-Accept the model provider's access conditions before downloading. Checkpoint files are not included. Run the commands below from the repository root. The adapters target **diffusers 0.35.2**; do not upgrade it independently.
+Accept the model provider's access conditions before downloading. Checkpoint files are not included. Run the commands below from the repository root. The model modules target **diffusers 0.35.2**; do not upgrade it independently.
 
 ## Generate an image
 

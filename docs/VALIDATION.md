@@ -1,5 +1,11 @@
 # Validation scope
 
+## Simplified core layout
+
+After combining the model code into `holtseer/flux.py`, `holtseer/qwen_image.py`, and `holtseer/wan21.py`, all eight CPU tests, the tiny FLUX/Qwen pipeline checks, CLI help, YAML parsing, lint and formatting checks passed again. All 39 Python files parsed successfully. The 15 numerical method bodies still match the original source ASTs. This recheck uses the CPU environment below and does not add GPU validation. The metric evaluator, configurations and experiment data are unchanged by this directory restructuring.
+
+## Initial release checks
+
 The release was checked locally on Windows, Python 3.11.4, PyTorch 2.8.0 **CPU**, torchvision 0.23.0 CPU, diffusers 0.35.2, transformers 4.56.2, accelerate 1.10.1, NumPy 1.26.4, Pillow 11.3.0, scikit-image 0.25.2, LPIPS 0.1.4, huggingface-hub 0.34.4, safetensors 0.6.2 and SciPy 1.16.1. YAML files target Linux CUDA 12.8 rather than this CPU test host.
 
 Passed checks:
