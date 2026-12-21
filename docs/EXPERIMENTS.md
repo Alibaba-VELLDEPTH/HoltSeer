@@ -21,7 +21,7 @@ Raw archived CSV/JSON files retain their original field names and historical clo
 
 `data/DrawBench200.json` and `.txt` recover the 200 prompts, in experiment order, from saved FLUX run records. Numeric IDs are positional (000–199). They are not a claim that every upstream DrawBench distribution has identical ordering. Prompt provenance traces to [DrawBench / Imagen](https://imagen.research.google/). Prompt rights remain with their source.
 
-`assets/comparison_*.jpg` are archived composite previews. Full 200-image baseline/candidate sets, the 1,013-prompt VBench2 file, and generated videos are unavailable in the supplied local archive and are not included. The new runner accepts any TXT (one nonempty prompt per line) or JSON list/mapping of prompts. Use the official VBench2 release for the video benchmark: https://github.com/Vchitect/VBench.
+`assets/teaser-qwen.jpg` is the separately supplied Qwen-Image showcase used on the README homepage; it is not a paired metric record. `assets/comparison_*.jpg` are archived composite previews. Full 200-image baseline/candidate sets, the 1,013-prompt VBench2 file, and generated videos are unavailable in the supplied local archive and are not included. The new runner accepts any TXT (one nonempty prompt per line) or JSON list/mapping of prompts. Use the official VBench2 release for the video benchmark: https://github.com/Vchitect/VBench.
 
 ## New evaluation commands
 

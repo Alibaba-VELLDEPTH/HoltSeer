@@ -1,25 +1,44 @@
-# HoltSeer
+<div align="center">
 
-**HoltSeer: Exponential Smoothing for Robust Cache-then-Forecast in Highly Accelerated Diffusion Sampling**
+# ⚡ HoltSeer
 
-HoltSeer forecasts cached transformer residuals with rolling Holt smoothing. This release supports single-GPU **FLUX.1-dev**, **Qwen-Image**, and **Wan2.1 T2V-1.3B** inference.
+### Exponential Smoothing for Robust Cache-then-Forecast<br>in Highly Accelerated Diffusion Sampling
 
-## Code layout
+**Training-free acceleration · Rolling temporal prediction · Image & video generation**
 
-All core code lives directly in `holtseer/`:
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](environment.yaml)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.8.0-EE4C2C?logo=pytorch&logoColor=white)](environment.yaml)
+[![Diffusers](https://img.shields.io/badge/Diffusers-0.35.2-FFD21E)](environment.yaml)
+[![License](https://img.shields.io/badge/License-Apache--2.0-22A699)](LICENSE)
 
-```text
-holtseer/
-  cache.py       # Shared cache state and refresh schedule
-  flux.py        # FLUX cache, forward pass, and pipeline
-  qwen_image.py  # Qwen cache, forward pass, and pipeline
-  wan21.py       # Wan cache, forward pass, and generation
-  io.py          # Prompts and experiment metadata
-```
+[English](README.md) · [简体中文](README_zh.md)
 
-The root scripts `run_image.py`, `run_video.py`, and `evaluate.py` provide the commands below. Settings, recorded results, and upstream Wan source remain in `configs/`, `results/`, and `third_party/`.
+[Latest News](#-latest-news) · [Showcase](#-showcase) · [Quick Start](#-quick-start) · [Evaluation](#-drawbench--evaluation) · [Results](#-results)
 
-## Installation
+</div>
+
+HoltSeer uses **rolling Holt exponential smoothing** to forecast cached transformer residuals during diffusion sampling. It supports **FLUX.1-dev**, **Qwen-Image**, and **Wan2.1 T2V-1.3B** without retraining the pretrained models.
+
+<p align="center">
+  <a href="assets/teaser-qwen.jpg">
+    <img src="assets/teaser-qwen.jpg" alt="HoltSeer Qwen-Image showcase with photorealistic portraits, illustrations, text rendering, and colorful scenes" width="100%">
+  </a>
+</p>
+
+<p align="center"><em>Qwen-Image showcase. Click the image to view it at full resolution.</em></p>
+
+## 🔥 Latest News
+
+- 🖼️ **Qwen-Image showcase** is available below.
+- 🧩 **Simplified code layout:** each model's cache, forward pass, and generation logic live in one file under `holtseer/`.
+- 🚀 **Code and experiment records are available:** image/video generation, DrawBench prompts, PSNR/SSIM/LPIPS evaluation, and recorded results.
+
+
+
+
+## 🚀 Quick Start
+
+### 1. Install and download weights
 
 Linux, Python 3.11, an NVIDIA GPU with BF16 support, and a driver supporting CUDA 12.8 are required for the supplied configurations.
 
@@ -32,33 +51,60 @@ hf download black-forest-labs/FLUX.1-dev --local-dir weights/FLUX.1-dev
 
 Accept the model provider's access conditions before downloading. Checkpoint files are not included. Run the commands below from the repository root. The model modules target **diffusers 0.35.2**; do not upgrade it independently.
 
-## Generate an image
+### 2. Generate an image
 
 ```bash
 python run_image.py --config configs/flux.yaml \
   --prompt "A small robot painting a landscape." --output-dir outputs/flux_demo
 ```
 
-Defaults: 50 steps, seed 42, BF16, N=10, K=3, alpha=0.8, beta=0.3, gamma=0.3. Override settings with `--N`, `--K`, `--gamma`, `--seed`, or `--steps`; use `--model-path` for an existing checkpoint directory. `--cpu-offload` reduces VRAM but changes latency. Each invocation needs a new/empty output directory.
+Use `--model-path` for existing checkpoints. Each run needs a **new or empty output directory**. `--cpu-offload` reduces VRAM usage and changes latency.
 
-For Qwen-Image, download `Qwen/Qwen-Image` to `weights/Qwen-Image` and use `--config configs/qwen_image.yaml`. The supplied Qwen example retains the source batch script's prompt suffix and disables true CFG; edit its YAML to change these settings. Both baseline and Holt runs use the same prompt processing.
+### ⚙️ Main parameters
 
-## DrawBench and image metrics
+| Setting | Default | Meaning |
+| :--- | :---: | :--- |
+| `--N` | `10` | Refresh interval after warmup; `1` computes every step |
+| `--K` | `3` | History window for rolling Holt prediction |
+| `--alpha` / `--beta` | `0.8` / `0.3` | Level and trend smoothing coefficients |
+| `--gamma` | `0.3` | Weight of the trend in the next prediction |
+| `--steps` / `--seed` | `50` / `42` | Sampling steps and random seed |
+| `--method` | `holt` | `original`, `holt`, or residual `reuse` |
+
+Resolution, guidance, cache boundaries, and warmup settings are in [`configs/`](configs/).
+
+For **Qwen-Image**, download the checkpoint and switch configurations:
+
+```bash
+hf download Qwen/Qwen-Image --local-dir weights/Qwen-Image
+python run_image.py --config configs/qwen_image.yaml \
+  --prompt "A small robot painting a landscape." --output-dir outputs/qwen_demo
+```
+The supplied Qwen example retains the source batch script's prompt suffix and disables true CFG; edit its YAML to change these settings. Both baseline and Holt runs use the same prompt processing.
+
+## 📊 DrawBench & Evaluation
 
 ```bash
 python run_image.py --config configs/flux.yaml --method original \
   --prompt-file data/DrawBench200.json --output-dir outputs/flux_original
+
 python run_image.py --config configs/flux.yaml --method holt \
   --prompt-file data/DrawBench200.json --output-dir outputs/flux_holt_N10_K3
+
 python evaluate.py --reference outputs/flux_original \
   --candidate outputs/flux_holt_N10_K3 --output-dir outputs/flux_metrics
 ```
 
-Images, prompts, settings, versions, refresh steps, progress, and CUDA-synchronized per-image latency are recorded. The image runner discards one full pipeline warmup call by default (`--warmup-runs 0` disables it). Timers include text encoding, denoising, and decoding; model loading and image writing are excluded. Use the same GPU, environment, and offload settings for speed comparisons.
+- **Quality:** standard PSNR (dB), SSIM, and LPIPS-Alex (v0.1), with strict prompt/seed/image pairing and no resizing.
+- **Timing:** CUDA-synchronized per-image latency; one discarded warmup call by default. Includes text encoding, denoising, and decoding; excludes model loading and image writing.
+- **Outputs:** images, prompts, settings, versions, refresh steps, progress, and per-image metric records.
 
-The evaluator reports **standard PSNR (dB)**, SSIM, and LPIPS-Alex (v0.1), with strict prompt/seed/image pairing and no resizing. LPIPS downloads pretrained AlexNet weights on first use. Use `--device cuda` to accelerate evaluation. `--method reuse` provides a residual-reuse control with the same refresh schedule; it is not an official TaylorSeer implementation.
+LPIPS downloads pretrained AlexNet weights on first use. Add `--device cuda` to the evaluation command for GPU evaluation. Use the same GPU, environment, and offload settings for speed comparisons. `--warmup-runs 0` disables generation warmup. `--method reuse` is a residual-reuse control, not the official TaylorSeer implementation.
 
-## Generate a video
+## 🎬 Video Generation
+
+<details>
+<summary><b>Wan2.1 T2V-1.3B — installation and example</b></summary>
 
 Wan uses a separate environment and FlashAttention build. A CUDA 12.8 toolkit/compiler compatible with PyTorch is needed to build it on Linux.
 
@@ -73,24 +119,48 @@ python run_video.py --config configs/wan21.yaml \
 
 Use `--method original` for the unmodified Wan generation path. `--t5-cpu --offload-model` reduces GPU memory usage and changes latency. This entry point supports single-GPU T2V-1.3B only. VBench evaluation is performed with the [official benchmark](https://github.com/Vchitect/VBench); it is not bundled here.
 
-## Results and experiment data
+</details>
+
+## 🏆 Results
 
 Selected **paper-reported** results (N=10, K=3; values transcribed without recalculation):
 
 | Model | Latency (s) | Speedup | SSIM ↑ | PSNR, as reported ↑ | LPIPS ↓ |
-|---|---:|---:|---:|---:|---:|
-| FLUX.1-dev | 7.37 | 4.13× | 0.6731 | 29.1191 | 0.3922 |
-| Qwen-Image | 4.63 | 5.63× | 0.7242 | 29.6076 | 0.4191 |
-| Wan2.1 T2V-1.3B | 33.37 | 4.26× | 0.5923 | 28.4887 | 0.4513 |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| FLUX.1-dev | 7.37 | **4.13×** | 0.6731 | 29.1191 | 0.3922 |
+| Qwen-Image | 4.63 | **5.63×** | 0.7242 | 29.6076 | 0.4191 |
+| Wan2.1 T2V-1.3B | 33.37 | **4.26×** | 0.5923 | 28.4887 | 0.4513 |
 
 - [Paper result tables and ablations](results/paper/)
 - [Archived FLUX N=10, K=3 recheck](results/recheck_flux_N10_K3/)
 - [Archived native TaylorSeer shared-gamma experiment](results/recheck_taylor_shared_gamma/)
 - [Data provenance, metric definitions, and limits](docs/EXPERIMENTS.md)
 
+<details>
+<summary><b>Metric conventions and reproducibility notes</b></summary>
+
 Paper tables and later rechecks are separate records. In archived rechecks, `psnr_times2_display` is a legacy display transformation, **not standard PSNR**. The new evaluator never doubles PSNR. Full generated image/video sets and the original complete paper benchmark manifests are not included. Example configs are derived from the supplied source; they are not a verified recreation of every paper table.
 
-## License and acknowledgements
+The release has passed CPU tests and tiny-model checks; it has not been fully rerun on GPU. See [experiment provenance](docs/EXPERIMENTS.md) and [validation scope](docs/VALIDATION.md).
+
+</details>
+
+## 🧩 Code at a Glance
+
+All core code lives directly in `holtseer/`:
+
+```text
+holtseer/
+  cache.py       # Shared cache state and refresh schedule
+  flux.py        # FLUX cache, forward pass, and pipeline
+  qwen_image.py  # Qwen cache, forward pass, and pipeline
+  wan21.py       # Wan cache, forward pass, and generation
+  io.py          # Prompts and experiment metadata
+```
+
+The root scripts `run_image.py`, `run_video.py`, and `evaluate.py` provide the commands below. Settings, recorded results, and upstream Wan source remain in `configs/`, `results/`, and `third_party/`.
+
+## 📄 License & Acknowledgements
 
 Original project code is released under [Apache-2.0](LICENSE). Third-party code, prompts, and model weights retain their respective terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Built on [Diffusers](https://github.com/huggingface/diffusers) and [Wan2.1](https://github.com/Wan-Video/Wan2.1).
 
