@@ -1,0 +1,43 @@
+{
+  "model": "/data/flux_weight",
+  "model_name": "FLUX.1-dev",
+  "N": 10,
+  "K": 3,
+  "alpha": 0.8,
+  "beta": 0.3,
+  "gamma": 0.3,
+  "Fn": 1,
+  "Bn": 0,
+  "warmup_steps": 6,
+  "warmup_interval": 2,
+  "seed": 42,
+  "inference_steps": 50,
+  "height": 1024,
+  "width": 1024,
+  "guidance_scale": 3.5,
+  "max_sequence_length": 512,
+  "compute_steps": [
+    0,
+    2,
+    4,
+    14,
+    24,
+    34,
+    44
+  ],
+  "prompts": 200,
+  "prompt_sha256": "3bf3fce1c56d5fedf1af832cfb855bd4e16bacd2e4a36c123d50d04d4fd0afb7",
+  "dtype": "bfloat16 for all modules",
+  "pipeline": "stock diffusers.FluxPipeline; preserved user Holt CacheManager/MyCacheForward",
+  "torch": "2.10.0+cu128",
+  "diffusers": "0.43.0",
+  "transformers": "5.23.0",
+  "gpu": "NVIDIA L40S",
+  "source_hashes": {
+    "CacheManager.py": "6887705785a6c55ea2c43f371b7bfff7c3e67a9d11d970061e8fdc74712ce7c4",
+    "MyCacheForward.py": "22650190ffbab30acfae0cd72b07f386545ed267842e193bc5cfd1bcd7c8a712"
+  },
+  "timing": "CUDA-synchronized pipeline call: text encoding + denoising + decode, excludes loading and file IO",
+  "baseline_policy": "Reuse retained paired baseline only after checking metadata and exact pixels on prompts 0,50,100,150; regenerate all if any mismatch.",
+  "psnr": "Standard skimage data_range=255; times2 column is display scaling only."
+}

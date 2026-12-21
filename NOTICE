@@ -1,0 +1,10 @@
+HoltSeer
+Copyright the HoltSeer contributors.
+
+This distribution contains adaptations of Hugging Face Diffusers:
+Copyright Black Forest Labs, the Qwen Team, and The HuggingFace Team.
+It also contains Wan2.1 source:
+Copyright 2024-2025 The Alibaba Wan Team Authors. All rights reserved.
+
+Original upstream licenses and relevant notices are retained in third_party/.
+See THIRD_PARTY_NOTICES.md for component provenance and model/data terms.

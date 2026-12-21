@@ -1,0 +1,4 @@
+source_table,method,latency_s,FID,CLIP,aesthetic,code_included
+8,Original,30.46,23.38,31.26,6.25,True
+8,HoltSeer,7.37,24.02,31.48,6.12,True
+8,HoltSeer+Quantization,4.01,24.23,30.93,6.03,False

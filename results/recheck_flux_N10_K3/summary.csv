@@ -1,0 +1,2 @@
+﻿method,N,K,alpha,beta,gamma,count,psnr_db,ssim,lpips,latency_seconds,psnr_times2_display
+HoltSeer,10,3,0.8,0.3,0.3,200,17.1827242471314,0.6714606718411247,0.3920311632379889,4.178260625763796,34.3654484942628

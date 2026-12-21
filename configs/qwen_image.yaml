@@ -1,0 +1,22 @@
+# Matches the supplied batch script's prompt suffix and absence of true CFG.
+model: qwen_image
+model_path: weights/Qwen-Image
+steps: 50
+seed: 42
+height: 1328
+width: 1328
+true_cfg_scale: 1.0
+negative_prompt: null
+prompt_suffix: ", Ultra HD, 4K, cinematic composition."
+max_sequence_length: 512
+generator_device: cuda
+warmup_runs: 1
+N: 10
+K: 3
+alpha: 0.8
+beta: 0.3
+gamma: 0.3
+Fn: 1
+Bn: 0
+warmup_steps: 6
+warmup_interval: 2

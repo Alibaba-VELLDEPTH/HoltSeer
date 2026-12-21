@@ -1,0 +1,20 @@
+# Source-derived runnable example; paper settings not fully specified in all details.
+model: flux
+model_path: weights/FLUX.1-dev
+steps: 50
+seed: 42
+height: 1024
+width: 1024
+guidance_scale: 3.5
+max_sequence_length: 512
+generator_device: cpu
+warmup_runs: 1
+N: 10
+K: 3
+alpha: 0.8
+beta: 0.3
+gamma: 0.3
+Fn: 1
+Bn: 0
+warmup_steps: 6
+warmup_interval: 2

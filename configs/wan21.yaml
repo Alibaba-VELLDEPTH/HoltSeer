@@ -1,0 +1,17 @@
+# Source-derived single-GPU T2V-1.3B example, not a complete paper benchmark manifest.
+model_path: weights/Wan2.1-T2V-1.3B
+steps: 50
+seed: 42
+height: 480
+width: 832
+frames: 81
+fps: 16
+shift: 8.0
+guide_scale: 6.0
+N: 10
+K: 3
+alpha: 0.8
+beta: 0.3
+gamma: 0.3
+warmup_steps: 6
+warmup_interval: 2

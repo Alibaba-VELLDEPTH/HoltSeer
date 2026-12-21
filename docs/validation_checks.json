@@ -1,0 +1,43 @@
+{
+  "syntax_files": 48,
+  "original_source_files_unchanged": 70,
+  "numerical_method_AST_matches": [
+    "flux.update_cache",
+    "flux.approximate",
+    "flux.reuse",
+    "flux.taylor_approximate",
+    "flux.holt_approximate",
+    "qwen_image.update_cache",
+    "qwen_image.approximate",
+    "qwen_image.reuse",
+    "qwen_image.taylor_approximate",
+    "qwen_image.holt_approximate",
+    "wan21.update_cache",
+    "wan21.approximate",
+    "wan21.reuse",
+    "wan21.taylor_approximate",
+    "wan21.holt_approximate"
+  ],
+  "tiny_flux_pipeline": "stock vs full-compute bit-exact; cached path finite; repeat-call cache reset bit-exact",
+  "tiny_qwen_pipeline": "stock vs full-compute bit-exact with/without CFG; cached paths finite; repeat-call reset bit-exact",
+  "yaml_parsing": "all environment and model YAMLs passed",
+  "cli_help": "all three entry points passed",
+  "limitations": [
+    "CPU float32 tiny random model checks only; no pretrained generative checkpoint loaded",
+    "No CUDA BF16/FlashAttention/Wan generation or full benchmark performed on this machine"
+  ],
+  "metric_smoke": {
+    "type": "Synthetic 64x64 RGB image fixture; not a generative experiment",
+    "identical": {
+      "psnr_db": "inf",
+      "ssim": 1.0,
+      "lpips": 0.0
+    },
+    "constant_shift_5": {
+      "psnr_db": 34.15140352195873,
+      "ssim": 0.9990561858504591,
+      "lpips": 0.00024362733529414982
+    },
+    "mismatched_seed_rejected": true
+  }
+}
