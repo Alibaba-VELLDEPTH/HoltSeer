@@ -6,12 +6,13 @@
 
 **Training-free acceleration · Rolling temporal prediction · Image & video generation**
 
+[![arXiv](https://img.shields.io/badge/arXiv-2612.34558-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.34558)
 [![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](environment.yaml)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.8.0-EE4C2C?logo=pytorch&logoColor=white)](environment.yaml)
 [![Diffusers](https://img.shields.io/badge/Diffusers-0.35.2-FFD21E)](environment.yaml)
 [![License](https://img.shields.io/badge/License-Apache--2.0-22A699)](LICENSE)
 
-[English](README.md) · [简体中文](README_zh.md)
+[📄 Paper](https://arxiv.org/abs/2612.34558) · [English](README.md) · [简体中文](README_zh.md)
 
 [Latest News](#-latest-news) · [Showcase](#-showcase) · [Quick Start](#-quick-start) · [Evaluation](#-drawbench--evaluation) · [Results](#-results)
 
