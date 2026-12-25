@@ -12,7 +12,9 @@
 [![Diffusers](https://img.shields.io/badge/Diffusers-0.35.2-FFD21E)](environment.yaml)
 [![License](https://img.shields.io/badge/License-Apache--2.0-22A699)](LICENSE)
 
-[📄 Paper](https://arxiv.org/abs/2612.34558) · [English](README.md) · [简体中文](README_zh.md)
+**[Accepted at ICLR 2027](https://openreview.net/forum?id=e2iACCguyD)** · [arXiv](https://arxiv.org/abs/2612.34558) · [Google Scholar](https://scholar.google.com/scholar_lookup?arxiv_id=2612.34558) · [BibTeX](#citation)
+
+[English](README.md) · [简体中文](README_zh.md)
 
 [Latest News](#-latest-news) · [Showcase](#-showcase) · [Quick Start](#-quick-start) · [Evaluation](#-drawbench--evaluation) · [Results](#-results)
 
@@ -30,6 +32,7 @@ HoltSeer uses **rolling Holt exponential smoothing** to forecast cached transfor
 
 ## 🔥 Latest News
 
+- 🎉 HoltSeer was accepted at **ICLR 2027**. Read the [conference version on OpenReview](https://openreview.net/forum?id=e2iACCguyD).
 - 🖼️ **Qwen-Image showcase** is available below.
 - 🧩 **Simplified code layout:** each model's cache, forward pass, and generation logic live in one file under `holtseer/`.
 - 🚀 **Code and experiment records are available:** image/video generation, DrawBench prompts, PSNR/SSIM/LPIPS evaluation, and recorded results.
@@ -160,6 +163,19 @@ holtseer/
 ```
 
 The root scripts `run_image.py`, `run_video.py`, and `evaluate.py` provide the commands below. Settings, recorded results, and upstream Wan source remain in `configs/`, `results/`, and `third_party/`.
+
+## Citation
+
+If you use HoltSeer in your research, please cite our paper. The following [Google Scholar](https://scholar.google.com/scholar_lookup?arxiv_id=2612.34558) entry is for the arXiv preprint.
+
+```bibtex
+@article{huang2026holtseer,
+  title={HoltSeer: Exponential Smoothing for Robust Cache-then-Forecast in Highly Accelerated Diffusion Sampling},
+  author={Huang, Bukun and Cui, Benlei and Ye, Zhizeng and Dong, Xuemei and Tang, Jingqun and Xue, Hui and Huang, Longtao and Hong, Haiwen and Chen, Tuo},
+  journal={arXiv preprint arXiv:2612.34558},
+  year={2026}
+}
+```
 
 ## 📄 License & Acknowledgements
 

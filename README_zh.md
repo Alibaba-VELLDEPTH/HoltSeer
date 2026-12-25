@@ -12,7 +12,9 @@
 [![Diffusers](https://img.shields.io/badge/Diffusers-0.35.2-FFD21E)](environment.yaml)
 [![License](https://img.shields.io/badge/License-Apache--2.0-22A699)](LICENSE)
 
-[📄 论文](https://arxiv.org/abs/2612.34558) · [English](README.md) · [简体中文](README_zh.md)
+**[已被 ICLR 2027 录用](https://openreview.net/forum?id=e2iACCguyD)** · [arXiv](https://arxiv.org/abs/2612.34558) · [Google Scholar](https://scholar.google.com/scholar_lookup?arxiv_id=2612.34558) · [BibTeX](#引用)
+
+[English](README.md) · [简体中文](README_zh.md)
 
 </div>
 
@@ -20,6 +22,7 @@ HoltSeer 使用 **Holt 指数平滑与滚动预测**，在扩散采样中估计�
 
 ## 🔥 最新动态
 
+- 🎉 HoltSeer 已被 **ICLR 2027** 录用，欢迎在 [OpenReview](https://openreview.net/forum?id=e2iACCguyD) 查看会议版论文。
 - 🖼️ 新增 **Qwen-Image Showcase**，展示图见下方。
 - 🧩 核心代码已简化：每个模型的缓存、前向与生成逻辑集中在一个文件中。
 - 🚀 已提供图像/视频生成入口、DrawBench 提示词、PSNR/SSIM/LPIPS 评测及实验记录。
@@ -102,6 +105,19 @@ Wan2.1 T2V-1.3B 使用独立环境 `environment-wan.yaml`，安装和运行命�
 - `io.py`：提示词读取与实验记录。
 
 根目录的 `run_image.py`、`run_video.py` 和 `evaluate.py` 是运行入口。
+
+## 引用
+
+如果你的研究使用了 HoltSeer，欢迎引用我们的论文。以下是 [Google Scholar](https://scholar.google.com/scholar_lookup?arxiv_id=2612.34558) 收录的 arXiv 预印本引用信息。
+
+```bibtex
+@article{huang2026holtseer,
+  title={HoltSeer: Exponential Smoothing for Robust Cache-then-Forecast in Highly Accelerated Diffusion Sampling},
+  author={Huang, Bukun and Cui, Benlei and Ye, Zhizeng and Dong, Xuemei and Tang, Jingqun and Xue, Hui and Huang, Longtao and Hong, Haiwen and Chen, Tuo},
+  journal={arXiv preprint arXiv:2612.34558},
+  year={2026}
+}
+```
 
 ## 📄 实验数据与许可证
 
